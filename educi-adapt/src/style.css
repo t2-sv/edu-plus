@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+:root { --fond: #f4f8f7; --carte: #ffffff; --encre: #10231f; --doux: #52665f; --trait: #d3e0dc; --accent: #0f766e; --sur-accent: #ffffff; --lien: #0f766e; color-scheme: light; }
+.dark { --fond: #0b1514; --carte: #132321; --encre: #e8f3f0; --doux: #9db6af; --trait: #25403b; --accent: #147866; --sur-accent: #ffffff; --lien: #6fcdb9; color-scheme: dark; }
+
+@theme inline {
+  --color-fond: var(--fond); --color-carte: var(--carte); --color-encre: var(--encre);
+  --color-doux: var(--doux); --color-trait: var(--trait); --color-accent: var(--accent); --color-sur-accent: var(--sur-accent); --color-lien: var(--lien);
+}
+
+body { background: var(--fond); color: var(--encre); font-family: system-ui, sans-serif; }
+@layer components {
+  .carte { @apply rounded-2xl border border-trait bg-carte p-4; }
+  .bouton { @apply min-h-12 rounded-xl bg-accent px-4 font-semibold text-sur-accent; }
+  .bouton-doux { @apply min-h-12 rounded-xl border border-trait bg-carte px-4; }
+}
+.jauge { @apply mt-2 h-2 w-full appearance-none overflow-hidden rounded-full; background: var(--trait); }
+.jauge::-webkit-progress-bar { background: var(--trait); }
+.jauge::-webkit-progress-value { background: var(--accent); }
+.jauge::-moz-progress-bar { background: var(--accent); }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--lien); outline-offset: 2px; }
+
+/* Animations de l'accueil : coupées si l'appareil demande moins de mouvement. */
+@media (prefers-reduced-motion: no-preference) {
+  .monte { animation: monte .7s ease-out both; }
+  .apparait { transform-box: fill-box; transform-origin: center; animation: apparait .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .flotte { animation: flotte 4s ease-in-out infinite; }
+  .trace { stroke-dasharray: 1; animation: trace .8s ease-out both; }
+  .souligne { animation: souligne .9s ease-out .9s both; }
+}
+.souligne { background: linear-gradient(#f59e0b, #f59e0b) left bottom / 100% .12em no-repeat; }
+@keyframes monte { from { opacity: 0; transform: translateY(18px); } }
+@keyframes apparait { from { opacity: 0; transform: scale(0); } }
+@keyframes flotte { 50% { transform: translateY(-7px); } }
+@keyframes trace { from { stroke-dashoffset: 1; opacity: 0; } }
+@keyframes souligne { from { background-size: 0 .12em; } }
+
+.dark .logo { background: #fff; border-radius: 1rem; padding: .2rem .5rem; }
+
+/* Discussion : mise en page de messagerie (couleurs propres au projet). */
+:root { --chat-fond: #efeae2; --bulle-moi: #d9f3dc; --bulle-autre: #ffffff; --chat-texte: #10231f; --chat-barre: #f0f2f0; --lum-nom: 32%; --prof: #b45309; }
+.dark { --chat-fond: #0d1a18; --bulle-moi: #0f5f50; --bulle-autre: #1c302d; --chat-texte: #e8f3f0; --chat-barre: #132321; --lum-nom: 68%; --prof: #fbbf24; }
+.chat-entete { background: var(--accent); color: var(--sur-accent); }
+.chat-fond { background: var(--chat-fond); color: var(--chat-texte); }
+.chat-barre { background: var(--chat-barre); color: var(--chat-texte); }
+.bulle-moi { background: var(--bulle-moi); }
+.bulle-autre { background: var(--bulle-autre); }
