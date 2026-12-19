@@ -5,7 +5,6 @@ import { profil, statut, prochaineDiagnostic, recommandation } from '../shared/m
 import { db, identifiant, synchroniser, rejoindre } from './db.js';
 import Attente from './Attente.jsx';
 import { salutation } from './salutation.js';
-import Avatar from './Avatar.jsx';
 import { COURS } from '../shared/cours.js';
 import Agent from './Agent.jsx';
 import Discussion from './Discussion.jsx';
@@ -200,7 +199,7 @@ export default function Eleve({ t, page, compte }) {
     <div className="flex flex-col gap-4">
       <section className="flex items-center gap-4">
         <div className="mr-auto">
-          <h1 className="flex items-center gap-3 text-2xl font-bold"><Avatar prenom={compte.prenom} nom={compte.nom} />{salutation()} {compte.prenom}</h1>
+          <h1 className="text-2xl font-bold">{salutation()} {compte.prenom}</h1>
           <p className="text-sm text-doux" aria-live="polite">{envoi}</p>
         </div>
         <div className="relative grid size-20 shrink-0 place-items-center">
