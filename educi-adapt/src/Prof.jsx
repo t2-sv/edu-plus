@@ -76,16 +76,17 @@ export default function Prof({ page, coque }) {
   }
 
   const active = classes?.find((c) => c.id === ouverte) ?? classes?.[0];
-  const vue = active ? { '#prof/suivi': 'suivi', '#prof/demandes': 'demandes', '#prof/devoirs': 'devoirs', '#prof/eleves': 'eleves', '#prof/discussion': 'discussion' }[page] ?? 'accueil' : 'accueil';
+  const vue = active ? { '#prof/suivi': 'suivi', '#prof/contenu': 'contenu', '#prof/demandes': 'demandes', '#prof/devoirs': 'devoirs', '#prof/eleves': 'eleves', '#prof/discussion': 'discussion' }[page] ?? 'accueil' : 'accueil';
   // Les menus de gestion n'apparaissent qu'une fois la première classe créée.
   const menu = [['#prof', 'accueil', 'Accueil'], ...(active ? [
     ['#prof/suivi', 'suivi', 'Suivi'],
+    ['#prof/contenu', 'contenu', 'Contenu'],
     ['#prof/demandes', 'demandes', 'Demandes', attente],
     ['#prof/devoirs', 'devoirs', 'Devoirs'],
     ['#prof/eleves', 'eleves', 'Élèves'],
     ['#prof/discussion', 'discussion', 'Discussion'],
   ] : [])];
-  const titres = { suivi: 'Tableau de bord', accueil: `${salutation()} ${prof.prenom} ${prof.nom}`, demandes: 'Demandes', devoirs: 'Devoirs', eleves: 'Élèves', discussion: 'Discussion' };
+  const titres = { suivi: 'Tableau de bord', contenu: 'Cours et exercices', accueil: `${salutation()} ${prof.prenom} ${prof.nom}`, demandes: 'Demandes', devoirs: 'Devoirs', eleves: 'Élèves', discussion: 'Discussion' };
   const aTraiter = classes?.find((c) => c.attente > 0);
 
   const creation = formulaire ? (

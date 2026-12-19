@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { COMPETENCES, parId } from '../shared/competences.js';
-import { creerExercice } from '../shared/exercices.js';
+import { exerciceDe, coursDe } from '../shared/contenu.js';
 import { profil, statut, prochaineDiagnostic, recommandation } from '../shared/moteur.js';
 import { db, identifiant, synchroniser, rejoindre } from './db.js';
 import Attente from './Attente.jsx';
 import { salutation } from './salutation.js';
-import { COURS } from '../shared/cours.js';
 import Agent from './Agent.jsx';
 import Discussion from './Discussion.jsx';
 
@@ -18,7 +17,7 @@ const STATUTS = {
 // Étape d'une notion = longueur de sa plus longue chaîne de prérequis.
 const niveau = (id) => Math.max(0, ...parId[id].prerequis.map((p) => niveau(p) + 1));
 const ETAPES = COMPETENCES.reduce((l, c) => { (l[niveau(c.id)] ??= []).push(c); return l; }, []);
-const nouvelle = (competence) => creerExercice(competence, crypto.getRandomValues(new Uint32Array(1))[0]);
+const graine = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 export default function Eleve({ t, page, compte }) {
   const [historique, setHistorique] = useState([]);
@@ -26,6 +25,7 @@ export default function Eleve({ t, page, compte }) {
   const [lecon, setLecon] = useState(null); // notion dont on affiche la leçon avant les questions
   const [envoi, setEnvoi] = useState('');
   const [classe, setClasse] = useState(compte.classe ?? { devoirs: [], decision: {} });
+  const nouvelle = (competence) => exerciceDe(competence, graine(), classe.contenu);
 
   const synchro = useCallback(() => synchroniser(compte.matricule)
     .then((c) => { if (c) { setClasse(c); setEnvoi('Synchronisé avec le prof'); } })
@@ -90,13 +90,13 @@ export default function Eleve({ t, page, compte }) {
     />
   );
 
-  if (page === '#agent') return <Agent prenom={compte.prenom} historique={historique} enregistrer={enregistrer} />;
+  if (page === '#agent') return <Agent prenom={compte.prenom} historique={historique} enregistrer={enregistrer} contenu={classe.contenu} />;
 
   if (seance) {
     const { exercice, choisi, numero } = seance;
     return (
       <section className="carte flex flex-col gap-3">
-        <p className="text-sm text-doux">{parId[exercice.competence].titre} · question {numero}</p>
+        <p className="text-sm text-doux">{parId[exercice.competence].titre} · question {numero}{exercice.prof ? ' · exercice de ton enseignant' : ''}</p>
         <h2 className="text-xl font-semibold">{exercice.question}</h2>
         {exercice.choix.map((c) => (
           <button key={c.texte} disabled={!!choisi} onClick={() => repondre(c)}
@@ -119,7 +119,7 @@ export default function Eleve({ t, page, compte }) {
 
   if (lecon && !seance && classe.statut === 'acceptee') {
     const c = parId[lecon];
-    const cours = COURS[lecon];
+    const cours = coursDe(lecon, classe.contenu);
     return (
       <section className="carte flex flex-col gap-4">
         <p className="text-sm text-doux">Leçon</p>
@@ -127,11 +127,11 @@ export default function Eleve({ t, page, compte }) {
         {c.prerequis.length > 0 && <p className="text-sm text-doux">À connaître avant : {c.prerequis.map((p) => parId[p].titre).join(', ')}</p>}
         <div className="flex flex-col gap-1">
           <h3 className="font-semibold text-lien">À retenir</h3>
-          <p>{cours.regle}</p>
+          <p className="whitespace-pre-line">{cours.regle}</p>
         </div>
         <div className="flex flex-col gap-1 rounded-2xl border border-trait p-4">
           <h3 className="font-semibold text-lien">Exemple</h3>
-          <p className="text-lg font-medium">{cours.exemple}</p>
+          <p className="whitespace-pre-line text-lg font-medium">{cours.exemple}</p>
         </div>
         <button className="bouton" onClick={() => lancer('entrainement', lecon)}>J’ai compris, je m’entraîne</button>
         <a href="#agent" className="bouton-doux flex items-center justify-center">Je ne comprends pas : demander à mon agent</a>

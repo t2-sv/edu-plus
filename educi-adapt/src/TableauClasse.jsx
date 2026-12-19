@@ -1,6 +1,7 @@
 import { COMPETENCES, parId } from '../shared/competences.js';
 import Discussion from './Discussion.jsx';
 import Suivi from './Suivi.jsx';
+import Contenu from './Contenu.jsx';
 
 const champ = 'min-h-12 rounded-xl border border-trait bg-fond px-3';
 const options = COMPETENCES.map((c) => <option key={c.id} value={c.id}>{c.titre}</option>);
@@ -52,6 +53,7 @@ export default function TableauClasse({ vue, donnees, appeler, agir }) {
   );
 
   if (vue === 'suivi') return <Suivi donnees={donnees} />;
+  if (vue === 'contenu') return <Contenu donnees={donnees} appeler={appeler} agir={agir} />;
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">

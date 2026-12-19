@@ -6,7 +6,7 @@ export const MATRICULE = /^\d{8}[A-Z]$/; // ex. 17222822A
 const CODE = /^\d{4,6}$/;
 const SOURCES = ['agent', 'diagnostic', 'entrainement', 'devoir'];
 
-export function routesEleve(app, { db, decisionDe, devoirsDe }) {
+export function routesEleve(app, { db, decisionDe, devoirsDe, contenuDe }) {
   const essais = limiteur();
   const classeParCode = (code) => typeof code === 'string'
     && db.prepare('SELECT * FROM classes WHERE code = ?').get(code.replace(/[\s-]/g, '').toUpperCase());
@@ -122,6 +122,7 @@ export function routesEleve(app, { db, decisionDe, devoirsDe }) {
       devoirs: accepte ? devoirsDe(c.classe).filter((d) => d.cible === '*' || d.cible.includes(c.apprenant))
         .map(({ id, competence, nombre }) => ({ id, competence, nombre })) : [],
       decision: accepte ? decisionDe(c.apprenant) : {},
+      contenu: accepte ? contenuDe(c.classe) : null,
     });
   });
 }

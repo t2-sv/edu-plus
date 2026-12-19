@@ -8,7 +8,7 @@ import { fiche, resume } from './suivi.js';
 // Une cellule qui commence par = + - @ serait exécutée comme formule par un tableur.
 const csv = (v) => `"${String(v).replace(/^([=+\-@])/, "'$1").replaceAll('"', '""')}"`;
 
-export function routesProf(app, { db, decisionDe, devoirsDe }, codeEtablissement) {
+export function routesProf(app, { db, decisionDe, devoirsDe, contenuDe }, codeEtablissement) {
   const essais = limiteur();
   const ouvrir = (res, p) => {
     const j = jeton();
@@ -108,7 +108,7 @@ export function routesProf(app, { db, decisionDe, devoirsDe }, codeEtablissement
       attente: comptes.filter((c) => c.statut === 'attente').map(identite), eleves, groupes, devoirs, resume: resume(eleves) };
   }
 
-  prof.get('/classes/:classe', (req, res) => res.json(tableau(req.classe)));
+  prof.get('/classes/:classe', (req, res) => res.json({ ...tableau(req.classe), contenu: contenuDe(req.classe.id) }));
 
   prof.post('/classes/:classe/code', (req, res) => {
     db.prepare('UPDATE classes SET code = ? WHERE id = ?').run(codeClasse(), req.classe.id);
@@ -169,6 +169,39 @@ export function routesProf(app, { db, decisionDe, devoirsDe }, codeEtablissement
       return res.status(400).json({ erreur: 'Devoir invalide' });
     db.prepare('INSERT INTO devoirs VALUES (?, ?, ?, ?, ?, ?)')
       .run(randomUUID(), req.classe.id, competence, JSON.stringify(cible), nombre, Date.now());
+    res.json({ ok: true });
+  });
+
+  // Cours et exercices corrigés fournis par l'enseignant pour sa classe (texte simple, jamais interprété comme du code).
+  prof.put('/classes/:classe/cours/:competence', (req, res) => {
+    const { regle = '', exemple = '' } = req.body ?? {};
+    if (!Object.hasOwn(parId, req.params.competence) || typeof regle !== 'string' || typeof exemple !== 'string'
+      || regle.length > 1500 || exemple.length > 800) return res.status(400).json({ erreur: 'Cours invalide (règle 1500 caractères max, exemple 800)' });
+    if (!regle.trim() && !exemple.trim()) {
+      db.prepare('DELETE FROM cours_prof WHERE classe = ? AND competence = ?').run(req.classe.id, req.params.competence);
+    } else {
+      db.prepare('INSERT OR REPLACE INTO cours_prof VALUES (?, ?, ?, ?)').run(req.classe.id, req.params.competence, regle.trim(), exemple.trim());
+    }
+    res.json({ ok: true });
+  });
+
+  prof.post('/classes/:classe/exercices', (req, res) => {
+    const { competence, question, choix, juste, explication } = req.body ?? {};
+    const propres = Array.isArray(choix) ? choix.map((c) => (typeof c === 'string' ? c.trim() : '')) : [];
+    const valide = Object.hasOwn(parId, competence) && texte(question, 300) && texte(explication, 600)
+      && propres.length >= 2 && propres.length <= 4 && propres.every((c) => c.length > 0 && c.length <= 120)
+      && new Set(propres.map((c) => c.toLowerCase())).size === propres.length
+      && Number.isInteger(juste) && juste >= 0 && juste < propres.length;
+    if (!valide) return res.status(400).json({ erreur: 'Exercice invalide : une question, 2 à 4 réponses différentes dont une juste, et une correction.' });
+    if (db.prepare('SELECT COUNT(*) AS n FROM exercices_prof WHERE classe = ?').get(req.classe.id).n >= 200)
+      return res.status(400).json({ erreur: 'Limite de 200 exercices par classe atteinte.' });
+    db.prepare('INSERT INTO exercices_prof VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(randomUUID(), req.classe.id, competence, question.trim(), JSON.stringify(propres), juste, explication.trim(), Date.now());
+    res.json({ ok: true });
+  });
+
+  prof.delete('/classes/:classe/exercices/:exercice', (req, res) => {
+    db.prepare('DELETE FROM exercices_prof WHERE id = ? AND classe = ?').run(req.params.exercice, req.classe.id);
     res.json({ ok: true });
   });
 

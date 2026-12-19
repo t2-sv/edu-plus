@@ -1,6 +1,6 @@
 // Exercices par gabarits : la réponse est calculée, jamais générée par une IA.
 // Chaque mauvaise réponse correspond à une erreur fréquente, expliquée à l'élève.
-function hasard(graine) {
+export function hasard(graine) {
   let a = graine >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;

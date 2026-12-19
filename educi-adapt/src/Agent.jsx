@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { COMPETENCES, parId } from '../shared/competences.js';
-import { COURS } from '../shared/cours.js';
-import { creerExercice } from '../shared/exercices.js';
+import { coursDe, exerciceDe } from '../shared/contenu.js';
 import { chercher, suite } from '../shared/agent.js';
 
 const graine = () => crypto.getRandomValues(new Uint32Array(1))[0];
 let compteur = 0;
 const msg = (de, contenu) => ({ id: ++compteur, de, ...contenu });
 
-export default function Agent({ prenom, historique, enregistrer }) {
+export default function Agent({ prenom, historique, enregistrer, contenu }) {
   const [messages, setMessages] = useState(() => [
-    msg('agent', { texte: `Salut ${prenom} ! Je suis ton agent Edu+. Choisis la notion que tu veux travailler, ou écris-moi ta question. Je réponds uniquement à partir du cours de référence, sans rien inventer.` }),
+    msg('agent', { texte: `Salut ${prenom} ! Je suis ton agent Edu+. Choisis la notion que tu veux travailler, ou écris-moi ta question. Je réponds uniquement à partir du cours (celui de ton enseignant s’il en a ajouté un, sinon le cours de référence), sans rien inventer.` }),
     msg('agent', { notions: true }),
   ]);
   const serie = useRef({ competence: null, justes: 0, fautes: 0 });
@@ -22,13 +21,13 @@ export default function Agent({ prenom, historique, enregistrer }) {
   const ajouter = (...nouveaux) => setMessages((m) => [...m, ...nouveaux]);
 
   function choisir(id) {
-    const c = COURS[id];
+    const c = coursDe(id, contenu);
     serie.current = { competence: id, justes: 0, fautes: 0 };
     ajouter(
       msg('moi', { texte: parId[id].titre }),
       msg('agent', { cours: id, regle: c.regle, exemple: c.exemple }),
       msg('agent', { texte: 'À toi d’essayer :' }),
-      msg('agent', { exercice: creerExercice(id, graine()) }),
+      msg('agent', { exercice: exerciceDe(id, graine(), contenu) }),
     );
   }
 
@@ -73,8 +72,8 @@ export default function Agent({ prenom, historique, enregistrer }) {
               {m.cours && (
                 <>
                   <p className="font-bold">{parId[m.cours].titre} : à retenir</p>
-                  <p>{m.regle}</p>
-                  <p className="rounded-xl bg-fond p-3 font-medium">Exemple : {m.exemple}</p>
+                  <p className="whitespace-pre-line">{m.regle}</p>
+                  <p className="whitespace-pre-line rounded-xl bg-fond p-3 font-medium">Exemple : {m.exemple}</p>
                   <p className="text-xs text-doux">Source : cours de référence Edu+, notion « {parId[m.cours].titre} » (en cours de validation par un enseignant)</p>
                 </>
               )}
@@ -94,7 +93,7 @@ export default function Agent({ prenom, historique, enregistrer }) {
                   {m.conseil && <p className="font-medium">{m.conseil.raison}</p>}
                   <div className="flex flex-wrap gap-2">
                     {m.conseil && <button className="bouton" onClick={() => choisir(m.conseil.vers)}>{parId[m.conseil.vers].titre}</button>}
-                    <button className={m.conseil ? 'bouton-doux' : 'bouton'} onClick={() => ajouter(msg('moi', { texte: 'Encore une question' }), msg('agent', { exercice: creerExercice(m.competence, graine()) }))}>Encore une question</button>
+                    <button className={m.conseil ? 'bouton-doux' : 'bouton'} onClick={() => ajouter(msg('moi', { texte: 'Encore une question' }), msg('agent', { exercice: exerciceDe(m.competence, graine(), contenu) }))}>Encore une question</button>
                     <button className="bouton-doux" onClick={() => ajouter(msg('moi', { texte: 'Autre notion' }), msg('agent', { texte: 'Laquelle ?', notions: true }))}>Autre notion</button>
                   </div>
                 </>

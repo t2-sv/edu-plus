@@ -112,3 +112,51 @@ test('suivi : indicateurs par élève et pour la classe', async (t) => {
   assert.equal(d.resume.agentErreurs, 2);
   assert.equal(d.resume.actifs, 1);
 });
+
+test('contenu enseignant : cours et exercices corrigés, visibles par les élèves acceptés seulement', async (t) => {
+  const serveur = creerApp({ fichier: ':memory:', codeEtablissement: 'LYCEE' }).listen(0);
+  t.after(() => serveur.close());
+  const base = `http://localhost:${serveur.address().port}`;
+  const appel = async (chemin, corps, jeton, methode) => {
+    const r = await fetch(base + chemin, { method: methode ?? (corps ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', 'x-jeton': jeton ?? '' }, body: corps && JSON.stringify(corps) });
+    return { code: r.status, corps: await r.json() };
+  };
+  const inscrire = async (id) => (await appel('/api/prof/inscription', { identifiant: id, nom: 'N', prenom: 'P', motdepasse: 'motdepasse1', etablissement: 'LYCEE' })).corps.jeton;
+  const p = await inscrire('p1');
+  const autre = await inscrire('p2');
+  const classe = (await appel('/api/prof/classes', { nom: '3e A' }, p)).corps;
+  const e = (await appel('/api/inscription', { matricule: '17222822A', nom: 'Zo', prenom: 'Ba', code: '1234', codeClasse: classe.code })).corps;
+  const chemin = `/api/prof/classes/${classe.id}`;
+
+  // Avant acceptation : aucun contenu transmis.
+  assert.equal((await appel('/api/sync', { jeton: e.jeton, reponses: [] })).corps.contenu, null);
+  await appel(`${chemin}/membres`, { matricule: '17222822A', accepter: true }, p);
+
+  assert.equal((await appel(`${chemin}/cours/fractions`, { regle: 'Ma règle', exemple: 'Mon exemple' }, p, 'PUT')).code, 200);
+  assert.equal((await appel(`${chemin}/cours/inconnue`, { regle: 'x' }, p, 'PUT')).code, 400);
+  assert.equal((await appel(`${chemin}/cours/fractions`, { regle: 'x'.repeat(1501) }, p, 'PUT')).code, 400);
+  const ex = { competence: 'fractions', question: '1/2 + 1/2 ?', choix: ['1', '2', '1/4'], juste: 0, explication: 'Même dénominateur : 2/2 = 1.' };
+  assert.equal((await appel(`${chemin}/exercices`, ex, p)).code, 200);
+  for (const mauvais of [{ ...ex, juste: 3 }, { ...ex, juste: -1 }, { ...ex, choix: ['1'] }, { ...ex, choix: ['1', '1'] }, { ...ex, choix: ['1', ' '] },
+    { ...ex, explication: '' }, { ...ex, question: '' }, { ...ex, competence: 'zzz' }, { ...ex, choix: ['1', '2', '3', '4', '5'] }]) {
+    assert.equal((await appel(`${chemin}/exercices`, mauvais, p)).code, 400, JSON.stringify(mauvais));
+  }
+  // Un autre enseignant n'a aucun accès.
+  assert.equal((await appel(`/api/prof/classes/${classe.id}/exercices`, ex, autre)).code, 404);
+  assert.equal((await appel(`/api/prof/classes/${classe.id}/cours/fractions`, { regle: 'pirate' }, autre, 'PUT')).code, 404);
+
+  const tableau = (await appel(chemin, undefined, p)).corps;
+  assert.equal(tableau.contenu.cours.fractions.regle, 'Ma règle');
+  assert.equal(tableau.contenu.exercices.length, 1);
+  const vu = (await appel('/api/sync', { jeton: e.jeton, reponses: [] })).corps.contenu;
+  assert.equal(vu.cours.fractions.exemple, 'Mon exemple');
+  assert.deepEqual(vu.exercices[0].choix, ['1', '2', '1/4']);
+  assert.equal(vu.exercices[0].juste, 0);
+
+  // Suppression et retour au cours de référence.
+  assert.equal((await appel(`${chemin}/exercices/${vu.exercices[0].id}`, undefined, autre, 'DELETE')).code, 404);
+  await appel(`${chemin}/exercices/${vu.exercices[0].id}`, undefined, p, 'DELETE');
+  await appel(`${chemin}/cours/fractions`, { regle: '', exemple: '' }, p, 'PUT');
+  const fin = (await appel('/api/sync', { jeton: e.jeton, reponses: [] })).corps.contenu;
+  assert.deepEqual(fin, { cours: {}, exercices: [] });
+});

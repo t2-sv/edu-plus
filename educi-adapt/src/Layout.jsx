@@ -10,6 +10,7 @@ const ICONES = {
   demandes: <><circle cx="10" cy="8" r="4" /><path d="M3 20c1-5 13-5 14 0M19 7v6m-3-3h6" /></>,
   eleves: <><circle cx="9" cy="8" r="3.5" /><path d="M3 20c1-5 11-5 12 0M16 5a3.5 3.5 0 0 1 0 6.5M18 16c2 .5 3 2 3 4" /></>,
   suivi: <><path d="M4 20V10m6 10V4m6 16v-7m4 7H3" /></>,
+  contenu: <><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z" /><path d="M8 8h7M8 12h7" /></>,
   lune: <path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10Z" />,
 };
 
@@ -81,8 +82,8 @@ export default function Layout({ page, sombre, basculer, langue, quitter, nu, me
         </header>
         <main className={`mx-auto p-4 pb-28 md:pb-8 ${large ? 'max-w-5xl' : 'max-w-3xl'}`}>{children}</main>
       </div>
-      <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col gap-1 border-t border-trait bg-carte p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
-        {liens('flex flex-col items-center rounded-xl py-1 text-xs')}
+      <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col gap-0 border-t border-trait bg-carte px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+        {liens('flex flex-col items-center rounded-xl min-w-0 py-1 text-[11px]')}
       </nav>
     </div>
   );

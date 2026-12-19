@@ -19,6 +19,8 @@ Pour la démo, n'utiliser que des matricules fictifs.
 
 **Tableau de bord enseignant** (menu « Suivi ») : élèves en ligne, exercices, erreurs, réussite, usage de l'agent, niveau par élève, notions les plus ratées, activité sur 7 jours, actualisé toutes les 5 s.
 
+**Cours et exercices de l'enseignant** (menu « Contenu ») : pour chaque notion, l'enseignant saisit son propre cours et des exercices corrigés (2 à 4 réponses, correction expliquée). Les élèves de sa classe les voient en priorité (leçon, agent Edu+, exercices) ; sans contenu, l'application utilise son cours de référence. Texte simple, sans IA ni import de fichiers.
+
 Données fictives pour la démonstration (serveur lancé) :
 
     node scripts/donnees-demo.mjs http://localhost:3000 LE_CODE_ETABLISSEMENT

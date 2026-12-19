@@ -68,3 +68,25 @@ test('agent : revient au prérequis après deux erreurs, avance après deux réu
   assert.equal(suite(acquis, 'relatifs', { justes: 2, fautes: 0 }).vers !== 'relatifs', true);
   assert.equal(suite([], 'relatifs', { justes: 1, fautes: 0 }), null);
 });
+
+import { coursDe, exerciceDe } from '../shared/contenu.js';
+
+test('contenu enseignant : cours remplacé, exercice prioritaire, repli sur le contenu de référence', () => {
+  assert.deepEqual(coursDe('fractions', undefined), COURS.fractions);
+  const contenu = {
+    cours: { fractions: { regle: 'Ma règle', exemple: '' } },
+    exercices: [{ id: 'x', competence: 'fractions', question: 'Q ?', choix: ['a', 'b', 'c'], juste: 1, explication: 'Parce que b.' }],
+  };
+  const c = coursDe('fractions', contenu);
+  assert.equal(c.regle, 'Ma règle');
+  assert.equal(c.exemple, COURS.fractions.exemple);
+  let prof = 0;
+  for (let g = 0; g < 500; g++) {
+    const e = exerciceDe('fractions', g, contenu);
+    assert.equal(e.choix.filter((x) => x.juste).length, 1);
+    if (e.prof) { prof++; assert.equal(e.choix.find((x) => x.juste).texte, 'b'); assert.equal(e.choix.length, 3); }
+  }
+  assert.ok(prof > 250 && prof < 450, `part d'exercices du prof : ${prof}/500`);
+  assert.equal(exerciceDe('puissances', 1, contenu).prof, undefined);
+  assert.equal(exerciceDe('fractions', 1, undefined).prof, undefined);
+});
