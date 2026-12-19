@@ -1,3 +1,4 @@
+import { salutation } from './salutation.js';
 import { useCallback, useEffect, useState } from 'react';
 import ProfConnexion from './ProfConnexion.jsx';
 import TableauClasse from './TableauClasse.jsx';
@@ -84,7 +85,7 @@ export default function Prof({ page, coque }) {
     ['#prof/eleves', 'eleves', 'Élèves'],
     ['#prof/discussion', 'discussion', 'Discussion'],
   ] : [])];
-  const titres = { suivi: 'Tableau de bord', accueil: `Bonjour ${prof.prenom} ${prof.nom}`, demandes: 'Demandes', devoirs: 'Devoirs', eleves: 'Élèves', discussion: 'Discussion' };
+  const titres = { suivi: 'Tableau de bord', accueil: `${salutation()} ${prof.prenom} ${prof.nom}`, demandes: 'Demandes', devoirs: 'Devoirs', eleves: 'Élèves', discussion: 'Discussion' };
   const aTraiter = classes?.find((c) => c.attente > 0);
 
   const creation = formulaire ? (
